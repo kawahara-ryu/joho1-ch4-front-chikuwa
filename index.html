@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>フロントちくわ 〜2次元配列と二重ループ戦術ラボ〜</title>
+    <link rel="stylesheet" href="./lego-base.css">
+    <link rel="stylesheet" href="./lego-pixel-world.css">
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <header class="fm-hud">
+        <div class="fm-plate">
+            <div class="fm-stat"><span>UNIT</span><strong id="fm-unit">CHIKUWA-01</strong></div>
+            <div class="fm-stat"><span>Lv</span><strong id="fm-lv">1</strong></div>
+            <div class="fm-stat"><span>HP</span><strong id="fm-hp">107</strong></div>
+            <div class="fm-stat"><span>Ex</span><strong id="fm-ex">80%</strong></div>
+            <div class="fm-stat"><span>AG</span><strong id="fm-ag">43</strong></div>
+            <div class="fm-stat"><span>ROW y</span><strong id="fm-row">2</strong></div>
+            <div class="fm-stat"><span>COL x</span><strong id="fm-col">2</strong></div>
+        </div>
+        <div class="fm-tools">
+            <button type="button" class="fm-btn" onclick="toraModal.open()">📘 戦術書</button>
+            <button type="button" id="btn-audio" class="fm-btn" onclick="toggleAudio()">🔇 OFF</button>
+        </div>
+    </header>
+
+    <main class="app-main">
+        <!-- タイトル画面 -->
+        <section id="screen-title" class="screen active">
+            <div class="fm-grid">
+                <div class="fm-panel">
+                    <div class="fm-tag">SECTOR CH-4 // ISOMETRIC 2D ARRAY TACTICS</div>
+                    <h1>フロントちくわ<br><span class="sub-h">2次元配列と二重ループ戦術ラボ</span></h1>
+                    <canvas id="fm-title-cv" width="520" height="310"></canvas>
+                </div>
+                <div class="fm-panel">
+                    <h2>作戦ブリーフィング</h2>
+                    <p class="fm-lead">斜めクォータービューの青い射程マスと DNCL 二重ループを連動させて、2次元配列と配列スケジューリングを完全制圧！</p>
+                    <div class="fm-mutter">
+                        <strong>虚無ちくわ隊長：</strong>「穴から戦場が見えるちく…外ループが行 <code>y</code>、内ループが列 <code>x</code> だちく…終わったらおでん鍋で爆睡するちく…」
+                    </div>
+                    <div class="fm-partner-row">
+                        <canvas id="fm-sub-cv" width="44" height="44"></canvas>
+                        <div>
+                            <strong style="color:#FEF08A;font-size:0.84rem;">たこ焼き整備兵</strong>
+                            <div style="font-size:0.76rem;color:#D6D3C4;">「行と列の添字を逆にするバグが一番怖いタコ！」</div>
+                        </div>
+                    </div>
+                    <div class="fm-cmd-stack">
+                        <button type="button" id="btn-start" class="fm-cmd primary fm-pulse" onclick="startApp()">▶ 作戦開始 (Mov)</button>
+                        <button type="button" class="fm-cmd" onclick="toraModal.open()">📘 戦術マニュアル（図解）</button>
+                        <button type="button" class="fm-cmd" onclick="startAtStage(4)">📝 共通テスト実戦演習(6問)</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- プレイ画面 -->
+        <section id="screen-play" class="screen">
+            <nav class="st-tabs" aria-label="作戦フェイズ">
+                <button type="button" class="st-tab active" data-st="1" onclick="switchStage(1)">S1 二重ループ射程</button>
+                <button type="button" class="st-tab" data-st="2" onclick="switchStage(2)">S2 地形＆添字バグ</button>
+                <button type="button" class="st-tab" data-st="3" onclick="switchStage(3)">S3 配列スケジュール</button>
+                <button type="button" class="st-tab" data-st="4" onclick="switchStage(4)">S4 共テ演習(6問)</button>
+            </nav>
+
+            <!-- S1: 二重ループ射程スキャン -->
+            <div id="stage-1" class="stage-pane active">
+                <div class="fm-panel">
+                    <div class="stage-head">
+                        <h2>🪖 S1：斜め戦場 × 二重ループ射程スキャン</h2>
+                        <span class="st-badge" id="badge-s1">0 / 3 任務</span>
+                    </div>
+                    <div class="guide-bar" id="guide-s1">
+                        <strong>MISSION：</strong>下のループ範囲・条件フィルタを変えて <strong>「⚡ 射程スキャン実行」</strong> を押し、任務どおりの青いマスを光らせよう！
+                    </div>
+                    <div class="mission-chips" id="s1-mission-tabs">
+                        <button type="button" class="m-chip active" data-m="1" onclick="selectS1Mission(1)">任務1：行2を横一列</button>
+                        <button type="button" class="m-chip" data-m="2" onclick="selectS1Mission(2)">任務2：対角線 y==x</button>
+                        <button type="button" class="m-chip" data-m="3" onclick="selectS1Mission(3)">任務3：ひし形移動力2</button>
+                    </div>
+                    <div class="s1-grid">
+                        <div>
+                            <canvas id="fm-cv" width="520" height="310"></canvas>
+                            <div class="fm-mutter mini" id="s1-msg">まずは条件を選んで「⚡ 射程スキャン実行」を押すちく！</div>
+                        </div>
+                        <div class="fm-ctrl-box">
+                            <div class="ctrl-row">
+                                <label>外ループ <code>y</code>（行）：</label>
+                                <select id="sel-y0"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+                                <span>〜</span>
+                                <select id="sel-y1"><option>0</option><option>1</option><option>2</option><option>3</option><option selected>4</option></select>
+                            </div>
+                            <div class="ctrl-row">
+                                <label>内ループ <code>x</code>（列）：</label>
+                                <select id="sel-x0"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+                                <span>〜</span>
+                                <select id="sel-x1"><option>0</option><option>1</option><option>2</option><option>3</option><option selected>4</option></select>
+                            </div>
+                            <div class="ctrl-row">
+                                <label>条件 <code>if</code>：</label>
+                                <select id="sel-cond">
+                                    <option value="all">すべて（条件なし）</option>
+                                    <option value="diag">対角線（y == x）</option>
+                                    <option value="upper">上三角（x >= y）</option>
+                                    <option value="diamond">ひし形距離2（|y-2|+|x-2| &lt;= 2）</option>
+                                </select>
+                            </div>
+                            <pre class="dncl-code" id="s1-code-preview"></pre>
+                            <button type="button" id="btn-s1-scan" class="fm-cmd primary" onclick="runS1Scan()">⚡ 射程スキャン実行</button>
+                            <div class="scan-info">照射マス数：<strong id="s1-hit-cnt">0</strong> マス</div>
+                        </div>
+                    </div>
+                    <div class="stage-footer">
+                        <button type="button" class="fm-cmd primary" onclick="switchStage(2)">次へ：S2 地形＆添字バグ ▶</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- S2: 地形コスト & 添字逆転バグ修理 -->
+            <div id="stage-2" class="stage-pane">
+                <div class="fm-panel">
+                    <div class="stage-head">
+                        <h2>🔧 S2：地形コスト Map[y][x] ＆ 添字逆転バグ修理</h2>
+                        <span class="st-badge" id="badge-s2">未クリア</span>
+                    </div>
+                    <div class="guide-bar">
+                        左の盤面セルをクリックして <code>Map[y][x]</code> の地形とコストを確認し、下の2つの修理任務をクリアしよう！
+                    </div>
+                    <div class="s2-split">
+                        <div class="tile-matrix" id="s2-matrix"></div>
+                        <div class="s2-detail">
+                            <div id="s2-selected-info" class="fm-mutter mini">セルをクリックすると Map[行y][列x] の情報が出るタコ！</div>
+                            <div id="s2-tasks" class="s2-tasks"></div>
+                        </div>
+                    </div>
+                    <div class="stage-footer">
+                        <button type="button" class="fm-cmd" onclick="switchStage(1)">◀ S1 二重ループ</button>
+                        <button type="button" class="fm-cmd primary" onclick="switchStage(3)">次へ：S3 配列スケジュール ▶</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- S3: 共通テスト配列スケジューリング (Akibi[] 翻案) -->
+            <div id="stage-3" class="stage-pane">
+                <div class="fm-panel">
+                    <div class="stage-head">
+                        <h2>📊 S3：補給機スケジュール Akibi[]（2025/2026本試験翻案）</h2>
+                        <span class="st-badge" id="badge-s3">未クリア</span>
+                    </div>
+                    <div class="guide-bar">
+                        3機の補給機の空きターン配列 <code>Akibi = [5, 3, 3]</code>（同着あり！）。比較演算子 <code>&lt;</code> と <code>&lt;=</code> を切り替えて「最小の機体番号」になる方を確認しよう。
+                    </div>
+                    <div class="op-switch">
+                        <button type="button" class="m-chip active" id="btn-op-lt" onclick="runS3Sim('<')">条件：Akibi[i] &lt; minVal</button>
+                        <button type="button" class="m-chip" id="btn-op-le" onclick="runS3Sim('<=')">条件：Akibi[i] &lt;= minVal</button>
+                    </div>
+                    <div id="s3-trace-view" class="trace-box"></div>
+                    <div id="s3-quiz" class="fm-quiz-box"></div>
+                    <div class="stage-footer">
+                        <button type="button" class="fm-cmd" onclick="switchStage(2)">◀ S2 地形＆バグ</button>
+                        <button type="button" class="fm-cmd primary" onclick="switchStage(4)">次へ：S4 共テ演習(6問) ▶</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- S4: 共通テスト実戦演習 -->
+            <div id="stage-4" class="stage-pane">
+                <div class="fm-panel">
+                    <div class="stage-head">
+                        <h2>📝 S4：共通テスト実戦演習（全6問・図解＆消去法）</h2>
+                        <span class="st-badge" id="badge-s4">0 / 6 問</span>
+                    </div>
+                    <p class="fm-lead">全問に中立SVG図解を直下配置。怪しい選択肢は右の <code>✂️</code> ボタンで消去法チェック！</p>
+                    <div id="quiz-list"></div>
+                    <div id="quiz-summary" class="fm-mutter mini" style="margin-top:10px;">全6問に解答すると結果が出るちく！</div>
+                    <div class="stage-footer">
+                        <button type="button" class="fm-cmd" onclick="switchStage(3)">◀ S3 配列スケジュール</button>
+                        <button type="button" id="btn-finish-game" class="fm-cmd primary" onclick="showClear()">🏆 作戦完了＆あいことば</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- クリア画面 -->
+        <section id="screen-clear" class="screen">
+            <div class="fm-panel">
+                <h2>🏆 OPERATION COMPLETE!!</h2>
+                <div class="clear-stats">
+                    <div class="c-stat"><span>任務達成</span><strong id="clear-stages">0/4</strong></div>
+                    <div class="c-stat"><span>共テ演習</span><strong id="clear-quiz">0/6</strong></div>
+                    <div class="c-stat"><span>戦術評価</span><strong id="clear-rank">B</strong></div>
+                </div>
+                <div class="fm-mutter">
+                    <strong>虚無ちくわ隊長：</strong>「外ループが行 <code>y</code>、内ループが列 <code>x</code>…完璧に制圧したちく。今日はおでん鍋の底で14時間寝るちく…」
+                </div>
+                <div id="passcode-slot"></div>
+                <div class="fm-cmd-stack" style="margin-top:12px;">
+                    <button type="button" class="fm-cmd primary" onclick="switchStage(4); showScreen('screen-play');">📝 演習を見直す</button>
+                    <button type="button" class="fm-cmd" onclick="restartApp()">🔁 タイトルへ戻る</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="./lego-audio.js"></script>
+    <script src="./lego-ui.js"></script>
+    <script src="./lego-pixel-world.js"></script>
+    <script src="./lego-calc.js"></script>
+    <script src="./main.js"></script>
+</body>
+</html>
