@@ -110,7 +110,12 @@ body {
 .quiz-opt-row { display: grid; grid-template-columns: minmax(0, 1fr) 36px; gap: 6px; }
 .quiz-opt-row.elim .opt-btn { text-decoration: line-through; opacity: 0.42; }
 .quiz-elim-btn { background: #3F4432; color: #F5F5F4; border: 1.5px solid #78716C; border-radius: 6px; cursor: pointer; font-size: 0.86rem; padding: 0; }
+#fm-cv { cursor: crosshair; }
 .quiz-elim-btn.active { background: #7F1D1D; border-color: #EF4444; }
+.quiz-guide-row { margin-bottom: 7px; }
+.quiz-guide-btn { background: #3F4432; color: #FEF08A; border: 1.5px solid #60A5FA; border-radius: 6px; padding: 5px 10px; font-size: 0.76rem; font-weight: 900; cursor: pointer; }
+.quiz-guide-box { display: none; margin-top: 6px; background: #141812; border-left: 4px solid #60A5FA; border-radius: 4px; padding: 6px 9px; font-size: 0.77rem; line-height: 1.5; color: #E7E5E4; }
+.quiz-guide-box.show { display: block; }
 .quiz-exp { margin-top: 8px; background: #1E2E1D; border-left: 4px solid #22C55E; border-radius: 4px; padding: 7px 10px; font-size: 0.79rem; display: none; }
 .quiz-exp.show { display: block; }
 /* 共通 */

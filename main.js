@@ -124,6 +124,22 @@ const toraModal = LegoUI.createToraModal({
  * ============================================================ */
 let currentHighlighted = new Map(); // "y,x" -> orderNum
 let scanTimer = null;
+let hoverCell = null;
+let lockedCell = null;
+
+function screenToIsoCell(cv, clientX, clientY) {
+    const rect = cv.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const mx = (clientX - rect.left) * (cv.width / rect.width);
+    const my = (clientY - rect.top) * (cv.height / rect.height);
+    const ox = 260, oy = 46, tw = 44, th = 22;
+    const u = (mx - ox) / tw;
+    const v = (my - oy) / th;
+    const x = Math.floor((u + v) / 2);
+    const y = Math.floor((v - u) / 2);
+    if (x >= 0 && x < 5 && y >= 0 && y < 5) return { y, x };
+    return null;
+}
 
 function drawIsoCanvas(canvasId, highlightedMap, showMov = true) {
     const cv = document.getElementById(canvasId);
@@ -131,24 +147,27 @@ function drawIsoCanvas(canvasId, highlightedMap, showMov = true) {
     const ctx = cv.getContext('2d');
     ctx.fillStyle = '#1E2419'; ctx.fillRect(0, 0, cv.width, cv.height);
     const ox = 260, oy = 46, tw = 44, th = 22;
+    const focusCell = canvasId === 'fm-cv' ? (hoverCell || lockedCell) : null;
     for (let y = 0; y < 5; y++) {
         for (let x = 0; x < 5; x++) {
             const px = ox + (x - y) * tw;
             const py = oy + (x + y) * th;
             const k = `${y},${x}`;
             const hitOrder = highlightedMap && highlightedMap.get(k);
+            const isFocus = focusCell && focusCell.y === y && focusCell.x === x;
             ctx.beginPath();
             ctx.moveTo(px, py); ctx.lineTo(px + tw, py + th);
             ctx.lineTo(px, py + th * 2); ctx.lineTo(px - tw, py + th); ctx.closePath();
-            if (hitOrder) ctx.fillStyle = 'rgba(37, 99, 235, 0.70)';
+            if (isFocus) ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
+            else if (hitOrder) ctx.fillStyle = 'rgba(37, 99, 235, 0.70)';
             else ctx.fillStyle = (x + y) % 2 === 0 ? '#4D5B3C' : '#3F4C31';
             ctx.fill();
-            ctx.strokeStyle = hitOrder ? '#93C5FD' : '#242B1D';
-            ctx.lineWidth = hitOrder ? 2.2 : 1;
+            ctx.strokeStyle = isFocus ? '#FACC15' : (hitOrder ? '#93C5FD' : '#242B1D');
+            ctx.lineWidth = isFocus ? 3 : (hitOrder ? 2.2 : 1);
             ctx.stroke();
 
-            ctx.fillStyle = hitOrder ? '#FEF08A' : 'rgba(255,255,255,0.45)';
-            ctx.font = hitOrder ? 'bold 11px Consolas' : '9px Consolas';
+            ctx.fillStyle = hitOrder ? '#FEF08A' : (isFocus ? '#FFFFFF' : 'rgba(255,255,255,0.45)');
+            ctx.font = (hitOrder || isFocus) ? 'bold 11px Consolas' : '9px Consolas';
             ctx.textAlign = 'center';
             ctx.fillText(hitOrder ? `#${hitOrder}` : `${y},${x}`, px, py + th + 4);
         }
@@ -157,12 +176,57 @@ function drawIsoCanvas(canvasId, highlightedMap, showMov = true) {
         window.LegoPixelWorld.drawSprite(ctx, 'chikuwa', ox - 16, oy + 4 * th - 26, 2, 0, { mood: 'doya' });
     }
     if (showMov) {
-        ctx.fillStyle = '#F8FAFC'; ctx.fillRect(ox + 26, oy + 2 * th - 14, 42, 18);
-        ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 2; ctx.strokeRect(ox + 26, oy + 2 * th - 14, 42, 18);
-        ctx.fillStyle = '#0F172A'; ctx.font = 'bold 11px Consolas'; ctx.textAlign = 'left';
-        ctx.fillText('Mov', ox + 36, oy + 2 * th - 1);
+        if (focusCell) {
+            const fx = ox + (focusCell.x - focusCell.y) * tw;
+            const fy = oy + (focusCell.x + focusCell.y) * th;
+            const label = `Mov [${focusCell.y}][${focusCell.x}]`;
+            const bw = 90, bh = 20;
+            const bx = Math.max(4, Math.min(cv.width - bw - 4, fx - bw / 2));
+            const by = Math.max(4, fy - 18);
+            ctx.fillStyle = '#F8FAFC'; ctx.fillRect(bx, by, bw, bh);
+            ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
+            ctx.fillStyle = '#0F172A'; ctx.font = 'bold 11px Consolas'; ctx.textAlign = 'center';
+            ctx.fillText(label, bx + bw / 2, by + 14);
+        } else {
+            ctx.fillStyle = '#F8FAFC'; ctx.fillRect(ox + 26, oy + 2 * th - 14, 42, 18);
+            ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 2; ctx.strokeRect(ox + 26, oy + 2 * th - 14, 42, 18);
+            ctx.fillStyle = '#0F172A'; ctx.font = 'bold 11px Consolas'; ctx.textAlign = 'left';
+            ctx.fillText('Mov', ox + 36, oy + 2 * th - 1);
+        }
     }
 }
+
+(function bindFmCanvas() {
+    const cv = document.getElementById('fm-cv');
+    if (!cv) return;
+    cv.addEventListener('mousemove', e => {
+        const cell = screenToIsoCell(cv, e.clientX, e.clientY);
+        const changed = (cell?.y !== hoverCell?.y) || (cell?.x !== hoverCell?.x);
+        if (!changed) return;
+        hoverCell = cell;
+        if (cell) {
+            const rEl = document.getElementById('fm-row'); if (rEl) rEl.textContent = String(cell.y);
+            const cEl = document.getElementById('fm-col'); if (cEl) cEl.textContent = String(cell.x);
+        }
+        drawIsoCanvas('fm-cv', currentHighlighted, true);
+    });
+    cv.addEventListener('mouseleave', () => {
+        hoverCell = null;
+        drawIsoCanvas('fm-cv', currentHighlighted, true);
+    });
+    cv.addEventListener('click', e => {
+        const cell = screenToIsoCell(cv, e.clientX, e.clientY);
+        if (!cell) return;
+        lockedCell = cell;
+        hoverCell = cell;
+        const rEl = document.getElementById('fm-row'); if (rEl) rEl.textContent = String(cell.y);
+        const cEl = document.getElementById('fm-col'); if (cEl) cEl.textContent = String(cell.x);
+        const msg = document.getElementById('s1-msg');
+        if (msg) msg.textContent = `🎯 Map[${cell.y}][${cell.x}]（行${cell.y}・列${cell.x}）をターゲットロックちく！`;
+        sound.playClick();
+        drawIsoCanvas('fm-cv', currentHighlighted, true);
+    });
+})();
 
 function getS1Config() {
     const y0 = Number(document.getElementById('sel-y0')?.value || 0);
@@ -383,7 +447,12 @@ const quizDataRaw = [
         </svg>`,
         opts: ['Map[3][1]', 'Map[1][3]', 'Map[2][3]', 'Map[1][4]'],
         ans: 1,
-        exp: '行 y を先、列 x を後に指定するため、行1・列3は Map[1][3] です。'
+        exp: '行 y を先、列 x を後に指定するため、行1・列3は Map[1][3] です。',
+        elimReasons: {
+            'Map[3][1]': '行 y と列 x の添字が逆になっており、別のマスを指します。',
+            'Map[2][3]': '行番号が 1 ではなく 2 段目を指してしまっています。',
+            'Map[1][4]': '列番号が 3 ではなく右端の列 4 を指しています。'
+        }
     },
     {
         title: 'Q2. 外ループ y・内ループ x の走査順',
@@ -396,7 +465,12 @@ const quizDataRaw = [
         </svg>`,
         opts: ['縦方向に1列目から下へ走査', '右下のマスから逆順に走査する', '横方向に0行目から右へ走査', '対角線のマスだけを順に走査'],
         ans: 2,
-        exp: '外側の y が固定された状態で内側の x が 0→3 と回るため、0行目を横方向に右へ走査します。'
+        exp: '外側の y が固定された状態で内側の x が 0→3 と回るため、0行目を横方向に右へ走査します。',
+        elimReasons: {
+            '縦方向に1列目から下へ走査': 'y が外側ループなので、x が先に0から3まで横へ進みます。',
+            '右下のマスから逆順に走査する': 'y も x も 0 から 1 ずつ増やす設定で逆順ではありません。',
+            '対角線のマスだけを順に走査': 'if (y == x) などの条件文がないため全マスを走査します。'
+        }
     },
     {
         title: 'Q3. 二重ループ条件 x >= y の塗りつぶし数',
@@ -409,7 +483,12 @@ const quizDataRaw = [
         </svg>`,
         opts: ['合計で6マスが対象になる', '合計で10マスが対象になる', '合計で12マスが対象になる', '合計で16マスが対象になる'],
         ans: 1,
-        exp: 'y=0で4マス、y=1で3マス、y=2で2マス、y=3で1マス → 4+3+2+1 = 10マスです。'
+        exp: 'y=0で4マス、y=1で3マス、y=2で2マス、y=3で1マス → 4+3+2+1 = 10マスです。',
+        elimReasons: {
+            '合計で6マスが対象になる': 'x > y（対角線を含まない場合）の数え間違いです。',
+            '合計で12マスが対象になる': '図の青いマスを各行で足すと12マスにはなりません。',
+            '合計で16マスが対象になる': '16マスは 4×4 の全マス数であり条件絞り込み前の値です。'
+        }
     },
     {
         title: 'Q4. パーツHP配列の最小値探索',
@@ -423,7 +502,12 @@ const quizDataRaw = [
         </svg>`,
         opts: ['最小HPは右腕の38である', '最小HPは頭部の45である', '最小HPは左腕の24である', '最小HPは脚部の51である'],
         ans: 2,
-        exp: '配列 [45, 38, 24, 51] を先頭から比較すると、最小値は左腕（添字2）の 24 です。'
+        exp: '配列 [45, 38, 24, 51] を先頭から比較すると、最小値は左腕（添字2）の 24 です。',
+        elimReasons: {
+            '最小HPは右腕の38である': '棒グラフを見ると右腕よりもさらに低い棒が存在します。',
+            '最小HPは頭部の45である': '45は2番目に高い値であり、最小値ではありません。',
+            '最小HPは脚部の51である': '51は配列の中で最大値であり、最小と逆です。'
+        }
     },
     {
         title: 'Q5. 2025本試験型 Akibi[] 同着時の最小番号',
@@ -437,7 +521,12 @@ const quizDataRaw = [
         </svg>`,
         opts: ['<= にすると最小番号になる', '< にすると最小番号が選ばれる', '== にすると最小番号が選ばれる', '!= にすると最大番号が選ばれる'],
         ans: 1,
-        exp: '同着（3 と 3）のとき、厳密に小さい < だけ更新することで最初の最小番号（1番）が残ります。'
+        exp: '同着（3 と 3）のとき、厳密に小さい < だけ更新することで最初の最小番号（1番）が残ります。',
+        elimReasons: {
+            '<= にすると最小番号になる': '同着の値でも上書きされるため、後ろの大きな番号に変わります。',
+            '== にすると最小番号が選ばれる': '等しい時だけ更新しても最小値を探す条件にはなりません。',
+            '!= にすると最大番号が選ばれる': '異なる値すべてで更新されるため最小も最大も正しく定まりません。'
+        }
     },
     {
         title: 'Q6. 2026本試験型 待ち時間タイムライン',
@@ -451,7 +540,12 @@ const quizDataRaw = [
         </svg>`,
         opts: ['客3の待ち時間は0秒である', '客3の待ち時間は10秒である', '客3の待ち時間は20秒である', '客3の待ち時間は30秒である'],
         ans: 2,
-        exp: '客2の終了時刻 60秒 が客3の開始時刻。到着 40秒 なので 60 - 40 = 20秒 待ちます。'
+        exp: '客2の終了時刻 60秒 が客3の開始時刻。到着 40秒 なので 60 - 40 = 20秒 待ちます。',
+        elimReasons: {
+            '客3の待ち時間は0秒である': '客3の到着(40秒)時点で客2の対応がまだ終わっていません。',
+            '客3の待ち時間は10秒である': '客2の終了時刻は50秒ではなく60秒なので差が合いません。',
+            '客3の待ち時間は30秒である': '客3の到着は30秒ではなく40秒と図に記載されています。'
+        }
     }
 ];
 
@@ -471,6 +565,25 @@ function prepareQuiz() {
     });
 }
 
+function runQuizGuide(qi) {
+    const q = quizData[qi];
+    if (!q) return;
+    const wrongs = q.opts.map((_, idx) => idx).filter(idx => idx !== q.ans).slice(0, 2);
+    const lines = wrongs.map(oi => {
+        const row = document.getElementById(`qrow-${qi}-${oi}`);
+        if (row) { row.classList.add('elim'); row.querySelector('.quiz-elim-btn')?.classList.add('active'); }
+        const optText = q.opts[oi];
+        const reason = (q.elimReasons && q.elimReasons[optText]) || '図や定義と矛盾する選択肢です。';
+        return `<div>✂️ <strong>${oi + 1}. ${optText}</strong> を除外：${reason}</div>`;
+    });
+    const box = document.getElementById(`qguide-${qi}`);
+    if (box) {
+        box.innerHTML = '<strong>💡 絞込ガイド（誤答カット＆理由ちく）：</strong>' + lines.join('');
+        box.classList.add('show');
+    }
+    sound.playClick();
+}
+
 function renderQuiz() {
     const wrap = document.getElementById('quiz-list');
     if (!wrap) return;
@@ -479,6 +592,10 @@ function renderQuiz() {
             <div class="quiz-qtitle">${q.title}</div>
             <div class="quiz-qtext">${q.text}</div>
             <div class="quiz-visual">${q.svg}</div>
+            <div class="quiz-guide-row">
+                <button type="button" class="quiz-guide-btn" data-qi="${qi}" onclick="runQuizGuide(${qi})">💡 絞込ガイド（誤答カット＆理由）</button>
+                <div class="quiz-guide-box" id="qguide-${qi}"></div>
+            </div>
             <div class="quiz-opts">
                 ${q.opts.map((opt, oi) => `
                     <div class="quiz-opt-row" id="qrow-${qi}-${oi}">
