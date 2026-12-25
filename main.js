@@ -437,14 +437,26 @@ const quizDataRaw = [
     {
         title: 'Q1. 2次元配列 Map[y][x] の添字確認',
         text: '図の 5×5 盤面で、青く塗られたマス（行1・列3）を正しく表す参照式はどれか。',
-        svg: `<svg viewBox="0 0 360 144" width="100%" style="max-width:360px;" role="img" aria-label="Q1 2次元配列格子">
-          ${[0,1,2,3,4].map(y => [0,1,2,3,4].map(x => `
-            <rect x="${60 + x * 48}" y="${12 + y * 23}" width="44" height="19" rx="3" fill="${y===1 && x===3 ? '#1D4ED8' : '#2D3225'}" stroke="${y===1 && x===3 ? '#FEF08A' : '#57534E'}"/>
-            <text x="${82 + x * 48}" y="${25 + y * 23}" fill="#E7E5E4" font-size="9" font-family="Consolas" text-anchor="middle">${y},${x}</text>
-          `).join('')).join('')}
-          <text x="26" y="48" fill="#FEF08A" font-size="10" font-weight="bold">y=1</text>
-          <text x="226" y="138" fill="#93C5FD" font-size="10" font-weight="bold" text-anchor="middle">x=3</text>
-        </svg>`,
+        guideHint: '2次元配列は必ず「Map[行 y][列 x]」の順番！青いマスを左へたどった行と、上へたどった列を読もう。',
+        conceptCard: {
+            img: './card_2d_array.jpg',
+            title: '🏢 1コマ図解：2次元配列は「まず縦(行)→次に横(列)」',
+            caption: '黄色の矢印で先に階（行 y）を決め、次にシアンの矢印で部屋（列 x）へ進むのが Map[y][x] の鉄則だよ！'
+        },
+        svg: `<div class="mock-vis-wrap">
+        <div class="mock-vis-cap">📊 図1：5×5 盤面 <code>Map[y][x]</code>（行 y が先・列 x が後）</div>
+        <div class="mock-vis-svg-box">
+            <svg viewBox="0 0 560 168" role="img" aria-label="5×5の2次元配列Map[y][x]盤面">
+                <rect x="0" y="0" width="560" height="168" rx="6" fill="#0B152B"/>
+                ${[0,1,2,3,4].map(x => `<text x="${142 + x * 70}" y="19" fill="#93C5FD" font-size="11" font-weight="bold" text-anchor="middle">x=${x}</text>`).join('')}
+                ${[0,1,2,3,4].map(y => `<text x="78" y="${43 + y * 24}" fill="#FEF08A" font-size="11" font-weight="bold" text-anchor="end">y=${y}</text>` + [0,1,2,3,4].map(x => `
+                    <rect x="${109 + x * 70}" y="${28 + y * 24}" width="66" height="21" rx="4" fill="${y===1 && x===3 ? '#1D4ED8' : '#1E293B'}" stroke="${y===1 && x===3 ? '#FEF08A' : '#475569'}" stroke-width="${y===1 && x===3 ? '2' : '1'}"/>
+                    <text x="${142 + x * 70}" y="${43 + y * 24}" fill="${y===1 && x===3 ? '#FEF08A' : '#CBD5E1'}" font-size="10.5" font-family="Consolas" font-weight="bold" text-anchor="middle">${y},${x}</text>
+                `).join('')).join('')}
+                <text x="280" y="160" fill="#CBD5E1" font-size="10" text-anchor="middle">青いマスの行番号 y と列番号 x を順番どおり Map[行][列] に入れよう！</text>
+            </svg>
+        </div>
+    </div>`,
         opts: ['Map[3][1]', 'Map[1][3]', 'Map[2][3]', 'Map[1][4]'],
         ans: 1,
         exp: '行 y を先、列 x を後に指定するため、行1・列3は Map[1][3] です。',
@@ -456,13 +468,27 @@ const quizDataRaw = [
     },
     {
         title: 'Q2. 外ループ y・内ループ x の走査順',
+        miniLab: {"type": "dncl-step", "steps": [{"line": 1, "vars": {"y": "0", "x": "-"}, "note": "まず外側の行 y=0 で固定"}, {"line": 2, "vars": {"y": "0", "x": "0"}, "note": "内側の列 x が 0 から開始"}, {"line": 3, "vars": {"y": "0", "x": "0"}, "note": "Map[0][0] を処理！"}, {"line": 3, "vars": {"y": "0", "x": "1"}, "note": "横へ進んで Map[0][1] を処理！"}, {"line": 3, "vars": {"y": "0", "x": "3"}, "note": "0行目の右端まで処理完了"}, {"line": 1, "vars": {"y": "1", "x": "0"}, "note": "ここでやっと次の行 y=1 へ進む ✓"}]},
         text: '図の二重ループを実行したとき、マスを処理していく順番の説明として正しいものはどれか。',
-        svg: `<svg viewBox="0 0 360 106" width="100%" style="max-width:360px;" role="img" aria-label="Q2 走査順序図">
-          <rect x="20" y="12" width="320" height="82" rx="6" fill="#23271D" stroke="#60A5FA"/>
-          <text x="36" y="34" fill="#FEF08A" font-size="11" font-family="Consolas">y を 0 から 2 まで 1 ずつ増やす:</text>
-          <text x="52" y="56" fill="#93C5FD" font-size="11" font-family="Consolas">x を 0 から 3 まで 1 ずつ増やす</text>
-          <text x="322" y="80" fill="#86EFAC" font-size="10" text-anchor="end">→ (0,0),(0,1),(0,2),(0,3),(1,0)…</text>
-        </svg>`,
+        guideHint: '表2の座標を見てみよう！y=0 のまま x だけが 0→1→2→3 と右へ増えているよ。',
+        svg: `<div class="mock-vis-wrap">
+        <div class="mock-vis-cap">📋 プログラム2 ＆ 表2：二重ループの走査座標順</div>
+        <div class="mock-vis-dual">
+            <div class="mock-dncl">
+                <div class="mock-dncl-head">プログラム2（DNCL・走査処理）</div>
+                <pre class="mock-dncl-body"><span class="mock-ln">01</span><span class="kw">for</span> y ← <span class="num">0</span> <span class="kw">to</span> <span class="num">2</span>:  <span class="cmt"># 外側=行</span>
+<span class="mock-ln">02</span>  <span class="kw">for</span> x ← <span class="num">0</span> <span class="kw">to</span> <span class="num">3</span>: <span class="cmt"># 内側=列</span>
+<span class="mock-ln">03</span>    処理(Map[y][x])</pre>
+            </div>
+            <div class="mock-tbl-box">
+                <div class="mock-tbl-head">表2：最初の5マスの処理順</div>
+                <table class="mock-tbl">
+                    <thead><tr><th>順</th><th>1番</th><th>2番</th><th>3番</th><th>4番</th><th>5番</th></tr></thead>
+                    <tbody><tr><th>(y,x)</th><td>(0,0)</td><td>(0,1)</td><td>(0,2)</td><td>(0,3)</td><td>(1,0)</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>`,
         opts: ['縦方向に1列目から下へ走査', '右下のマスから逆順に走査する', '横方向に0行目から右へ走査', '対角線のマスだけを順に走査'],
         ans: 2,
         exp: '外側の y が固定された状態で内側の x が 0→3 と回るため、0行目を横方向に右へ走査します。',
@@ -475,12 +501,28 @@ const quizDataRaw = [
     {
         title: 'Q3. 二重ループ条件 x >= y の塗りつぶし数',
         text: '図の 4×4 盤面（y=0..3, x=0..3）で、条件 <code>x >= y</code> を満たすマスの総数はいくつか。',
-        svg: `<svg viewBox="0 0 340 112" width="100%" style="max-width:340px;" role="img" aria-label="Q3 上三角格子">
-          ${[0,1,2,3].map(y => [0,1,2,3].map(x => `
-            <rect x="${86 + x * 42}" y="${10 + y * 22}" width="38" height="19" rx="2" fill="${x>=y ? 'rgba(37,99,235,0.65)' : '#2D3225'}" stroke="#78716C"/>
-            <text x="${105 + x * 42}" y="${23 + y * 22}" fill="#FFF" font-size="9" font-family="Consolas" text-anchor="middle">${y},${x}</text>
-          `).join('')).join('')}
-        </svg>`,
+        guideHint: '表3の「4 + 3 + 2 + 1」を全部足してみよう！対角線(x==y)も含まれるのがポイント。',
+        svg: `<div class="mock-vis-wrap">
+        <div class="mock-vis-cap">📊 図3：4×4 盤面における条件 <code>x &gt;= y</code> の該当マス</div>
+        <div class="mock-vis-dual">
+            <div class="mock-vis-svg-box">
+                <svg viewBox="0 0 320 132" role="img" aria-label="4×4盤面の上三角塗りつぶし図">
+                    <rect x="0" y="0" width="320" height="132" rx="6" fill="#0B152B"/>
+                    ${[0,1,2,3].map(y => `<text x="34" y="${30 + y * 26}" fill="#FEF08A" font-size="10.5" font-weight="bold">y=${y}</text>` + [0,1,2,3].map(x => `
+                        <rect x="${68 + x * 56}" y="${14 + y * 26}" width="52" height="22" rx="4" fill="${x>=y ? '#1D4ED8' : '#1E293B'}" stroke="${x>=y ? '#7DD3FC' : '#475569'}"/>
+                        <text x="${94 + x * 56}" y="${29 + y * 26}" fill="${x>=y ? '#FFFFFF' : '#64748B'}" font-size="10" font-family="Consolas" text-anchor="middle">${y},${x}</text>
+                    `).join('')).join('')}
+                </svg>
+            </div>
+            <div class="mock-tbl-box">
+                <div class="mock-tbl-head">表3：行ごとの青いマス数</div>
+                <table class="mock-tbl">
+                    <thead><tr><th>行 y</th><th>0</th><th>1</th><th>2</th><th>3</th><th>計</th></tr></thead>
+                    <tbody><tr><th>個数</th><td>4</td><td>3</td><td>2</td><td>1</td><td class="q-blank" data-reveal="10">［ ？ ］</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>`,
         opts: ['合計で6マスが対象になる', '合計で10マスが対象になる', '合計で12マスが対象になる', '合計で16マスが対象になる'],
         ans: 1,
         exp: 'y=0で4マス、y=1で3マス、y=2で2マス、y=3で1マス → 4+3+2+1 = 10マスです。',
@@ -493,13 +535,21 @@ const quizDataRaw = [
     {
         title: 'Q4. パーツHP配列の最小値探索',
         text: '図の機体パーツHP配列から最小値を探すとき、正しい結果はどれか。',
-        svg: `<svg viewBox="0 0 380 80" width="100%" style="max-width:380px;" role="img" aria-label="Q4 パーツHP棒グラフ">
-          ${[['頭',45],['右腕',38],['左腕',24],['脚',51]].map(([name, val], i) => `
-            <text x="${48 + i * 86}" y="70" fill="#E7E5E4" font-size="11" text-anchor="middle">${name}</text>
-            <rect x="${28 + i * 86}" y="${58 - val * 0.8}" width="40" height="${val * 0.8}" fill="#3B82F6"/>
-            <text x="${48 + i * 86}" y="${54 - val * 0.8}" fill="#FEF08A" font-size="10" font-weight="bold" text-anchor="middle">${val}</text>
-          `).join('')}
-        </svg>`,
+        guideHint: '棒グラフの中で一番背が低い（数値が小さい）パーツを選ぼう！',
+        svg: `<div class="mock-vis-wrap">
+        <div class="mock-vis-cap">📊 図4：機体パーツHP配列 <code>HP = [45, 38, 24, 51]</code></div>
+        <div class="mock-vis-svg-box">
+            <svg viewBox="0 0 560 126" role="img" aria-label="4パーツのHP棒グラフ">
+                <rect x="0" y="0" width="560" height="126" rx="6" fill="#0B152B"/>
+                <line x1="50" y1="96" x2="520" y2="96" stroke="#475569" stroke-width="2"/>
+                ${[['頭 (HP[0])',45,'#38BDF8'],['右腕 (HP[1])',38,'#60A5FA'],['左腕 (HP[2])',24,'#FACC15'],['脚 (HP[3])',51,'#818CF8']].map(([nm,v,c],i) => `
+                    <rect x="${86 + i * 112}" y="${96 - v * 1.3}" width="64" height="${v * 1.3}" rx="4" fill="${c}" opacity="0.88"/>
+                    <text x="${118 + i * 112}" y="${90 - v * 1.3}" fill="#FEF08A" font-size="12" font-weight="bold" text-anchor="middle">${v}</text>
+                    <text x="${118 + i * 112}" y="114" fill="#CBD5E1" font-size="10.5" font-weight="bold" text-anchor="middle">${nm}</text>
+                `).join('')}
+            </svg>
+        </div>
+    </div>`,
         opts: ['最小HPは右腕の38である', '最小HPは頭部の45である', '最小HPは左腕の24である', '最小HPは脚部の51である'],
         ans: 2,
         exp: '配列 [45, 38, 24, 51] を先頭から比較すると、最小値は左腕（添字2）の 24 です。',
@@ -512,13 +562,40 @@ const quizDataRaw = [
     {
         title: 'Q5. 2025本試験型 Akibi[] 同着時の最小番号',
         text: '図の <code>Akibi = [5, 3, 3]</code> から最小空きターンで<strong>最小の番号</strong>を選ぶときの比較演算子の記述として正しいものはどれか。',
-        svg: `<svg viewBox="0 0 360 72" width="100%" style="max-width:360px;" role="img" aria-label="Q5 Akibi配列">
-          ${[5, 3, 3].map((v, i) => `
-            <rect x="${60 + i * 84}" y="14" width="68" height="36" rx="5" fill="#23271D" stroke="#60A5FA" stroke-width="2"/>
-            <text x="${94 + i * 84}" y="37" fill="#FEF08A" font-size="14" font-weight="bold" text-anchor="middle">${v}</text>
-            <text x="${94 + i * 84}" y="64" fill="#D6D3C4" font-size="10" text-anchor="middle">Akibi[${i}]</text>
-          `).join('')}
-        </svg>`,
+        guideHint: 'i=2 で「3 と 3」を比べたとき、偽（更新しない）になる比較演算子を選ぼう！',
+        miniLab: {
+            type: 'dncl-step',
+            steps: [
+                { line: 1, vars: { i: '-', m: '-', 'Akibi[i]': '-', 'Akibi[m]': '-' }, note: '配列 [5, 3, 3] を準備' },
+                { line: 2, vars: { i: '-', m: '0', 'Akibi[i]': '-', 'Akibi[m]': '5' }, note: '暫定の最小番号を 0番(値5) に設定' },
+                { line: 4, vars: { i: '1', m: '0', 'Akibi[i]': '3', 'Akibi[m]': '5' }, note: '3 < 5 は真！→ 更新するよ' },
+                { line: 5, vars: { i: '1', m: '1', 'Akibi[i]': '3', 'Akibi[m]': '3' }, note: '最小番号が m=1 に更新！' },
+                { line: 4, vars: { i: '2', m: '1', 'Akibi[i]': '3', 'Akibi[m]': '3' }, note: '3 < 3 は偽！だから m=1 のまま残る ✓' }
+            ]
+        },
+        svg: `<div class="mock-vis-wrap">
+        <div class="mock-vis-cap">📋 プログラム5 ＆ 表5：<code>Akibi = [5, 3, 3]</code> 同着更新判定</div>
+        <div class="mock-vis-dual">
+            <div class="mock-dncl">
+                <div class="mock-dncl-head">最小空きターン探索（DNCL）</div>
+                <pre class="mock-dncl-body"><span class="mock-ln">01</span>Akibi ← [<span class="num">5</span>, <span class="num">3</span>, <span class="num">3</span>]
+<span class="mock-ln">02</span>m ← <span class="num">0</span>
+<span class="mock-ln">03</span><span class="kw">for</span> i ← <span class="num">1</span> <span class="kw">to</span> <span class="num">2</span>:
+<span class="mock-ln">04</span>  <span class="kw">もし</span> Akibi[i] <span class="blank" data-reveal="&lt;">［ ？ ］</span> Akibi[m] <span class="kw">ならば</span>:
+<span class="mock-ln">05</span>    m ← i</pre>
+            </div>
+            <div class="mock-tbl-box">
+                <div class="mock-tbl-head">表5：同着時(i=2)の理想動作</div>
+                <table class="mock-tbl">
+                    <thead><tr><th>i</th><th>比較</th><th>mを残すには？</th></tr></thead>
+                    <tbody>
+                        <tr><td>1</td><td>3 vs 5</td><td class="ok-mark">更新 → m=1</td></tr>
+                        <tr><td>2</td><td>3 vs 3</td><td class="ng-mark">更新しない(1維持)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>`,
         opts: ['<= にすると最小番号になる', '< にすると最小番号が選ばれる', '== にすると最小番号が選ばれる', '!= にすると最大番号が選ばれる'],
         ans: 1,
         exp: '同着（3 と 3）のとき、厳密に小さい < だけ更新することで最初の最小番号（1番）が残ります。',
@@ -531,13 +608,29 @@ const quizDataRaw = [
     {
         title: 'Q6. 2026本試験型 待ち時間タイムライン',
         text: '図の到着・開始時刻配列から、<strong>客3の待ち時間</strong>（Kaishi[2] - Touchaku[2]）はいくらか。',
-        svg: `<svg viewBox="0 0 380 96" width="100%" style="max-width:380px;" role="img" aria-label="Q6 待ち時間タイムライン">
-          <g font-family="Consolas" font-size="11" fill="#E7E5E4">
-            <text x="16" y="26">客1</text><rect x="60" y="14" width="90" height="16" fill="#22C55E"/><text x="158" y="26" fill="#86EFAC">0→30秒</text>
-            <text x="16" y="52">客2</text><rect x="75" y="40" width="75" height="16" fill="#F59E0B"/><rect x="150" y="40" width="90" height="16" fill="#22C55E"/><text x="248" y="52" fill="#86EFAC">着5/始30/終60</text>
-            <text x="16" y="78">客3</text><rect x="180" y="66" width="60" height="16" fill="#F59E0B"/><rect x="240" y="66" width="90" height="16" fill="#22C55E"/><text x="336" y="78" fill="#FEF08A">着40</text>
-          </g>
-        </svg>`,
+        guideHint: '客3のピンク帯（到着 40秒 〜 対応開始 60秒）の長さを引き算で求めよう！',
+        svg: `<div class="mock-vis-wrap">
+        <div class="mock-vis-cap">📊 図6：客1〜客3の到着・待ち・対応ガントチャート</div>
+        <div class="mock-vis-svg-box">
+            <svg viewBox="0 0 560 128" role="img" aria-label="客1から客3の待ち行列タイムライン">
+                <rect x="0" y="0" width="560" height="128" rx="6" fill="#0B152B"/>
+                ${[0,10,20,30,40,50,60,70,80,90].map(t => `<line x1="${70 + t * 5}" y1="18" x2="${70 + t * 5}" y2="96" stroke="#1E293B" stroke-width="1"/><text x="${70 + t * 5}" y="112" fill="#94A3B8" font-size="9.5" text-anchor="middle">${t}秒</text>`).join('')}
+                <text x="58" y="34" fill="#E2E8F0" font-size="11" font-weight="bold" text-anchor="end">客1</text>
+                <rect x="70" y="20" width="150" height="18" rx="3" fill="#22C55E"/>
+                <text x="145" y="33" fill="#052E16" font-size="9.5" font-weight="bold" text-anchor="middle">対応 0→30秒</text>
+                <text x="58" y="60" fill="#E2E8F0" font-size="11" font-weight="bold" text-anchor="end">客2</text>
+                <rect x="95" y="46" width="125" height="18" rx="3" fill="#F59E0B"/>
+                <text x="157" y="59" fill="#050B18" font-size="9" font-weight="bold" text-anchor="middle">待 5→30</text>
+                <rect x="220" y="46" width="150" height="18" rx="3" fill="#22C55E"/>
+                <text x="295" y="59" fill="#052E16" font-size="9.5" font-weight="bold" text-anchor="middle">対応 30→60秒</text>
+                <text x="58" y="86" fill="#FEF08A" font-size="11" font-weight="bold" text-anchor="end">客3</text>
+                <rect x="270" y="72" width="100" height="18" rx="3" fill="#F472B6" stroke="#FEF08A" stroke-width="1.5"/>
+                <text x="320" y="85" fill="#050B18" font-size="9.5" font-weight="bold" text-anchor="middle">待ち [？]秒</text>
+                <rect x="370" y="72" width="150" height="18" rx="3" fill="#22C55E"/>
+                <text x="445" y="85" fill="#052E16" font-size="9.5" font-weight="bold" text-anchor="middle">対応 60→90秒</text>
+            </svg>
+        </div>
+    </div>`,
         opts: ['客3の待ち時間は0秒である', '客3の待ち時間は10秒である', '客3の待ち時間は20秒である', '客3の待ち時間は30秒である'],
         ans: 2,
         exp: '客2の終了時刻 60秒 が客3の開始時刻。到着 40秒 なので 60 - 40 = 20秒 待ちます。',
